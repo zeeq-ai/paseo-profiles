@@ -22,6 +22,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - run: npm install --global @getpaseo/cli@0.11.2 --ignore-scripts
+      - run: npm install --global @getpaseo/cli@0.21.1 --ignore-scripts
       - run: npm run test:e2e
       - run: npm pack --dry-run

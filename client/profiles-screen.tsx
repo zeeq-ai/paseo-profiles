@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { canonicalJson } from "../shared/canonical";
 import type { GistStatus } from "../shared/gist";
+import { hostProfile } from "../shared/host-profile";
 import { preferences } from "../shared/preferences";
 import {
   applyCommit,
@@ -37,6 +38,7 @@ import {
 } from "../shared/rpc";
 import type { LibraryEntry, Profile } from "../shared/set";
 import { ActionRow } from "./action-row";
+import { AgentPrompt } from "./agent-prompt";
 import { GistPublication } from "./gist-publication";
 import type {
   ApplyDraft,
@@ -361,7 +363,8 @@ export function ProfileSetsScreen({ theme, host }: PluginScreenProps) {
         entries
           .filter(
             (entry) =>
-              canonicalJson(entry.set.profiles) === canonicalJson(currentProfilesValue) &&
+              canonicalJson(entry.set.profiles.map(hostProfile)) ===
+                canonicalJson(currentProfilesValue) &&
               (entry.set.appendSystemPrompt === undefined ||
                 entry.set.appendSystemPrompt === current?.appendSystemPrompt),
           )
@@ -963,7 +966,7 @@ export function ProfileSetsScreen({ theme, host }: PluginScreenProps) {
       for (const source of profiles) {
         const sameId = currentProfilesValue.find((profile) => profile.id === source.id);
         if (!sameId) next[source.id] = { action: "add" };
-        else if (canonicalJson(sameId) === canonicalJson(source))
+        else if (canonicalJson(sameId) === canonicalJson(hostProfile(source)))
           next[source.id] = { action: "skip" };
         else next[source.id] = { action: "keep-both" };
       }
@@ -1732,6 +1735,7 @@ export function ProfileSetsScreen({ theme, host }: PluginScreenProps) {
                       {profile.model ? ` · ${profile.model}` : ""} · {profile.id}
                     </Text>
                     <ProfileAppearance profile={profile} theme={theme} />
+                    <AgentPrompt prompt={profile.systemPrompt} theme={theme} />
                   </View>
                 </View>
               );
@@ -2240,6 +2244,7 @@ function ProfileSummary({
           {profile.model ? ` · ${profile.model}` : ""} · {profile.id}
         </Text>
         <ProfileAppearance profile={profile} theme={theme} />
+        <AgentPrompt prompt={profile.systemPrompt} theme={theme} />
         {profile.notes ? (
           <Text style={{ color: theme.colors.foregroundMuted }}>{profile.notes}</Text>
         ) : null}

@@ -145,7 +145,7 @@ export function ImportReview({
       ) : null}
       <SettingsSection
         title="Choose import source"
-        info="Each YAML or JSON file is one profile pack. Paseo configuration JSON contributes only agentProfiles."
+        info="Each YAML or JSON file is one profile pack. Paseo configuration JSON includes agent profiles and the optional shared prompt."
       >
         <SettingsCard>
           {Platform.OS === "web" ? (
@@ -869,8 +869,9 @@ export function ExportReview({
         </Text>
       ) : null}
       <Text style={mutedStyle}>
-        All selected YAML files, including profile notes and the shared prompt, are sent to GitHub.
-        Secret Gists are unlisted, not access-controlled; anyone with the URL can view them.
+        All selected YAML files, including profile notes, agent system prompts, and the shared
+        prompt, are sent to GitHub. Secret Gists are unlisted, not access-controlled; anyone with
+        the URL can view them.
       </Text>
       {value.gistLinkExport ? (
         <SettingsCard>

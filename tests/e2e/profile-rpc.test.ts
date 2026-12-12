@@ -38,14 +38,17 @@ describe("Paseo plugin RPC on an isolated real daemon", () => {
       await callPluginRpc(daemon, readSet, { libraryRoot: "", localId: saved.localId }),
     ).toEqual(saved);
 
-    const updated = { ...saved.set, name: "RPC updated set" };
+    const updated = {
+      ...saved.set,
+      profiles: saved.set.profiles.map((p) => ({ ...p, systemPrompt: "Review carefully." })),
+    };
     const next = await callPluginRpc(daemon, saveSet, {
       libraryRoot: "",
       localId: saved.localId,
       expectedRevision: saved.revision,
       set: updated,
     });
-    expect(next.set.name).toBe("RPC updated set");
+    expect(next.revision).not.toBe(saved.revision);
     await expect(
       callPluginRpc(daemon, saveSet, {
         libraryRoot: "",
@@ -61,6 +64,7 @@ describe("Paseo plugin RPC on an isolated real daemon", () => {
       expectedRevision: next.revision,
       name: "RPC copy",
     });
+    expect(copy.set.profiles).toEqual(updated.profiles);
     expect(copy.set.id).not.toBe(next.set.id);
     expect(copy.set.copiedFrom).toBe(next.set.id);
     expect((await callPluginRpc(daemon, listLibrary, { libraryRoot: "" })).entries).toHaveLength(2);
@@ -80,7 +84,14 @@ describe("Paseo plugin RPC on an isolated real daemon", () => {
     const before = await callPluginRpc(daemon, currentProfiles, {});
     const set = profileSet({
       id: "rpc-import-set",
-      profiles: [profile({ id: "rpc-imported", name: "Imported profile" })],
+      profiles: [
+        profile({
+          id: "rpc-imported",
+          name: "Imported profile",
+          systemPrompt: " Only for this agent.\nReport risks.\n",
+          options: { fast_mode: true },
+        }),
+      ],
     });
     const preview = await callPluginRpc(daemon, importPreview, {
       libraryRoot: "",
@@ -113,8 +124,18 @@ describe("Paseo plugin RPC on an isolated real daemon", () => {
     });
     const after = await daemon.client.getDaemonConfig();
 
-    expect(applied.profiles).toEqual([unrelated, ...set.profiles]);
-    expect(after.config.agentProfiles).toEqual([unrelated, ...set.profiles]);
+    const expected = [
+      unrelated,
+      {
+        ...set.profiles[0],
+        systemPrompt: "Only for this agent.\nReport risks.",
+        options: { service_tier: "fast" },
+        featureValues: { service_tier: "fast" },
+      },
+    ];
+    expect(addReview.target).toMatchObject(expected);
+    expect(applied.profiles).toEqual(addReview.target);
+    expect(after.config.agentProfiles).toEqual(addReview.target);
     expect(after.config.appendSystemPrompt).toBe("Keep this unrelated daemon setting");
     expect((await callPluginRpc(daemon, recoveryList, { libraryRoot: "" })).snapshots).toHaveLength(
       recoveryBefore.snapshots.length + 1,
@@ -128,6 +149,9 @@ describe("Paseo plugin RPC on an isolated real daemon", () => {
       name: "Appearance",
       icon: "bug",
       color: "violet",
+      systemPrompt: "Original agent prompt\nSecond line",
+      options: { service_tier: "default" },
+      featureValues: { service_tier: "default" },
     });
     await daemon.client.patchDaemonConfig({
       agentProfiles: [original],
@@ -161,6 +185,7 @@ describe("Paseo plugin RPC on an isolated real daemon", () => {
           id: "rpc-future",
           name: "Future",
           icon: "future-icon",
+          systemPrompt: "New agent instructions",
           color: "future-color",
           provider: "",
         }),
@@ -188,6 +213,9 @@ describe("Paseo plugin RPC on an isolated real daemon", () => {
       mode: "add",
       selections: [{ profileId: "rpc-future", action: "add" }],
     });
+    expect(add.target.find((p) => p.id === "rpc-future")?.systemPrompt).toBe(
+      "New agent instructions",
+    );
     expect(add.systemPrompt).toBeUndefined();
     await callPluginRpc(daemon, applyCommit, { libraryRoot: "", previewId: add.previewId });
     expect((await daemon.client.getDaemonConfig()).config.appendSystemPrompt).toBe(
@@ -218,9 +246,49 @@ describe("Paseo plugin RPC on an isolated real daemon", () => {
       mode: "restore",
     });
     await callPluginRpc(daemon, applyCommit, { libraryRoot: "", previewId: restore.previewId });
+    expect((await daemon.client.getDaemonConfig()).config.agentProfiles).toEqual(add.target);
     expect((await daemon.client.getDaemonConfig()).config.appendSystemPrompt).toBe(
       current.appendSystemPrompt,
     );
+  });
+
+  it("clears an old prompt and options on replacement and restores both", async () => {
+    if (!daemon) throw new Error("The isolated daemon did not start");
+    const old = profile({
+      id: "same",
+      name: "Original",
+      systemPrompt: "Previous",
+      options: { service_tier: "fast" },
+    });
+    await daemon.client.patchDaemonConfig({ agentProfiles: [old] });
+    const saved = await callPluginRpc(daemon, saveSet, {
+      libraryRoot: "",
+      set: profileSet({
+        id: "rpc-clear",
+        profiles: [profile({ id: "same", name: "Replacement", systemPrompt: "" })],
+      }),
+    });
+    const review = await callPluginRpc(daemon, applyPreview, {
+      libraryRoot: "",
+      localId: saved.localId,
+      mode: "add",
+      selections: [{ profileId: "same", action: "replace" }],
+    });
+    expect(review.target[0]).not.toHaveProperty("systemPrompt");
+    const applied = await callPluginRpc(daemon, applyCommit, {
+      libraryRoot: "",
+      previewId: review.previewId,
+    });
+    const live = (await daemon.client.getDaemonConfig()).config.agentProfiles;
+    expect(live).toEqual(review.target);
+    expect(live?.[0]).not.toHaveProperty("options");
+    const restore = await callPluginRpc(daemon, applyPreview, {
+      libraryRoot: "",
+      snapshotId: applied.operationId,
+      mode: "restore",
+    });
+    await callPluginRpc(daemon, applyCommit, { libraryRoot: "", previewId: restore.previewId });
+    expect((await daemon.client.getDaemonConfig()).config.agentProfiles).toMatchObject([old]);
   });
 
   it("refuses a stale apply preview after the live profile list changes", async () => {

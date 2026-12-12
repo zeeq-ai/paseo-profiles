@@ -10,6 +10,11 @@ profiles:
     provider: codex
     icon: eye
     color: violet
+    options:
+      service_tier: default
+    systemPrompt: |-
+      Review the proposed changes for correctness.
+      Check edge cases and missing tests.
     notes: |
       Review correctness, edge cases, and missing verification.
   - id: engineering-planning

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { canonicalJson } from "../shared/canonical";
 import type { Profile } from "../shared/set";
+import { AgentPrompt } from "./agent-prompt";
 
 export type ProfileFieldChange = {
   field: string;
@@ -90,6 +91,7 @@ export function ProfileDiffReview({
               <Text selectable style={muted}>
                 {profile.name || profile.id} · {profile.id}
               </Text>
+              <AgentPrompt prompt={profile.systemPrompt} theme={theme} initiallyExpanded />
               {showFullSettings ? (
                 <Text selectable style={[muted, { fontFamily: "monospace" }]}>
                   {JSON.stringify(profile, null, 2)}
@@ -103,9 +105,12 @@ export function ProfileDiffReview({
         <View style={section}>
           <Text style={foreground}>Removed profiles</Text>
           {removed.map((profile) => (
-            <Text key={profile.id} selectable style={muted}>
-              {profile.name || profile.id} · {profile.id}
-            </Text>
+            <View key={profile.id}>
+              <Text selectable style={muted}>
+                {profile.name || profile.id} · {profile.id}
+              </Text>
+              <AgentPrompt prompt={profile.systemPrompt} theme={theme} initiallyExpanded />
+            </View>
           ))}
         </View>
       ) : null}
@@ -120,7 +125,7 @@ export function ProfileDiffReview({
               {fields.map((change) => (
                 <View key={change.field} style={fieldStyle}>
                   <Text selectable style={foreground}>
-                    {change.field}
+                    {change.field === "systemPrompt" ? "Agent system prompt" : change.field}
                   </Text>
                   <Text style={muted}>Before</Text>
                   <Text selectable style={muted}>
