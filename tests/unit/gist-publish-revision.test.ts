@@ -87,6 +87,22 @@ describe("publish a revision", () => {
     expect((await s.status(entry.localId, true)).state).toBe("up-to-date");
   });
 
+  it("detects and publishes a prompt-only revision", async () => {
+    const { f, s } = await setup();
+    const { entry, gist } = await published(f, s);
+    const profiles = entry.set.profiles.map((p) => ({
+      ...p,
+      systemPrompt: "Review changes.\nCheck tests.\n",
+    }));
+    const edited = await edit(f, entry.localId, { profiles });
+    const preview = await s.previewRevision(entry.localId);
+    expect(preview.state).toBe("unpublished-changes");
+    expect(preview.replace?.diff.changed).toEqual(["reviewer"]);
+    await s.commit(preview.previewId);
+    expect((await f.gh.gist(gist.id)).files[FILE]?.content).toBe(serializeSet(edited.set));
+    expect((await s.status(entry.localId, true)).state).toBe("up-to-date");
+  });
+
   it("never touches the live daemon profiles", async () => {
     const { f, s } = await setup();
     const { entry } = await published(f, s);

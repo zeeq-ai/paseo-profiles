@@ -4,6 +4,7 @@ import path from "node:path";
 import type { PaseoApi } from "@getpaseo/client";
 import type { RpcInput } from "@getpaseo/plugin";
 import { canonicalJson, profilesDiff } from "../shared/canonical";
+import { hostProfile } from "../shared/host-profile";
 import { describeImport, sameContent } from "../shared/import-plan";
 import type * as contracts from "../shared/rpc";
 import {
@@ -28,7 +29,7 @@ import {
   writeJson,
 } from "./files";
 import { type ImportMetadata, LibraryStore } from "./library-store";
-import { resolveProfileSettings } from "./provider-settings";
+import { profilePatch, resolveProfileSettings } from "./provider-settings";
 import { parseSet, serializeSet } from "./yaml";
 
 export interface PaseoAdapter {
@@ -544,6 +545,7 @@ export class ProfileService {
         ];
       }
     }
+    profiles = profiles.map(hostProfile);
     let target = profiles;
     if (input.mode === "add") {
       if (!input.selections?.length)
@@ -678,7 +680,12 @@ export class ProfileService {
       await this.checkLiveApply(plan);
       await this.fault("beforeConfigPatch");
       const response = await this.paseo.config.patch({
-        agentProfiles: plan.target,
+        agentProfiles: plan.target.map((profile) =>
+          profilePatch(
+            profile,
+            plan.before.find((p) => p.id === profile.id),
+          ),
+        ),
         ...(plan.targetSystemPrompt !== undefined
           ? { appendSystemPrompt: plan.targetSystemPrompt }
           : {}),

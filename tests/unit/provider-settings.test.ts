@@ -35,6 +35,8 @@ describe("destination provider and model selection", () => {
       color: "future-color",
       icon: "future-icon",
       featureValues: { enabled: true },
+      options: { service_tier: "fast" },
+      systemPrompt: "Stay focused.",
       futureSetting: { keep: true },
     });
     const resolved = resolveProfileSettings([source], catalog, []);
@@ -90,6 +92,8 @@ describe("destination provider and model selection", () => {
       thinkingOptionId: "high",
       featureValues: { oldFeature: true },
       providerOptions: { oldFlag: true },
+      options: { oldOption: true },
+      systemPrompt: "Keep instructions",
       notes: "Keep the assignment",
       icon: "bug",
       color: "red",
@@ -101,6 +105,7 @@ describe("destination provider and model selection", () => {
         name: "Review",
         model: "default",
         notes: source.notes,
+        systemPrompt: source.systemPrompt,
         icon: "bug",
         color: "red",
       }),

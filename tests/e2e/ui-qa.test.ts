@@ -27,10 +27,25 @@ describe.skipIf(!infoFile)("isolated daemon for manual UI QA", () => {
         id: "2dbfbd3d-81eb-4ab2-90a4-45dd2ef67e2b",
         name: "Fast review",
         profiles: [
-          profile({ id: "reviewer", name: "Reviewer", model: "gpt-6-sol" }),
+          profile({
+            id: "reviewer",
+            name: "Reviewer",
+            model: "gpt-6-sol",
+            systemPrompt: "Check for regressions.\nReport each finding with a file and line.",
+          }),
           profile({ id: "tester", name: "Tester" }),
         ],
         appendSystemPrompt: "Review carefully.\n",
+      });
+      await env.daemon.client.patchDaemonConfig({
+        agentProfiles: [
+          profile({
+            id: "reviewer",
+            name: "Reviewer",
+            systemPrompt: "Review code.",
+            options: { service_tier: "fast" },
+          }),
+        ],
       });
       const saved = await callPluginRpc(env.daemon, saveSet, { libraryRoot: "", set: pack });
       const own = await env.gh.seed({

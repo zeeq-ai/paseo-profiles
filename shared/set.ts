@@ -14,6 +14,8 @@ export const ProfileSchema = z
     modeId: z.string().optional(),
     thinkingOptionId: z.string().optional(),
     featureValues: z.record(z.string(), JsonValueSchema).optional(),
+    options: z.record(z.string(), JsonValueSchema).optional(),
+    systemPrompt: z.string().optional(),
     notes: z.string().optional(),
   })
   .catchall(JsonValueSchema);

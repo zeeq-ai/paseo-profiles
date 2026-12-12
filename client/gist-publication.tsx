@@ -1034,6 +1034,10 @@ export function GistPublication({
                     ? `Create ${publishPreview.target.public ? "a public" : "a secret"} Gist`
                     : `Update ${publishPreview.target.fileName}`}
                 </Text>
+                <Text style={warning}>
+                  Publishing sends the entire pack to GitHub, including profile notes, agent system
+                  prompts, and the shared prompt.
+                </Text>
                 {publishMode === "revision" ? (
                   <Text style={muted}>
                     {publishPreview.otherFileCount} other Gist file

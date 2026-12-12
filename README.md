@@ -28,7 +28,13 @@ Use **Select all** or **Clear selection** in the current profiles, capture, Add 
 
 Missing model, color, or icon values do not block import. Packs can omit the provider too. When applying, the plugin retains an available provider/model, otherwise prefers the target host's current profile settings and then a ready provider's selectable default model. Fallbacks appear in the preview. If discovery is unavailable or no provider is ready, the pack still imports and its values are preserved with a warning. Clients use their default appearance for unsupported icon/color values while preserving the original values for sharing.
 
-Packs can include `appendSystemPrompt`, the host's shared system prompt. **Use pack** includes it by default; **Add selected** preserves the host's prompt unless you enable the shared-prompt switch. Review shows the current and incoming prompt. An omitted prompt preserves the host value; an explicitly empty prompt clears it when selected. The shared prompt affects agents on this host when sessions start or restart. Recovery snapshots preserve both profiles and the shared prompt.
+Each profile can include a multiline `systemPrompt` and provider `options`. Paseo applies the agent prompt when creating an agent from that profile. Running agents keep their instructions. Use Paseo’s native editor to change a prompt. Expand **Agent system prompt** to inspect it in a saved pack or the current list. Review prompts before sharing a pack. Gist publication sends both agent and shared prompts to GitHub.
+
+**Add selected** always includes each selected profile’s own prompt. Replacing a profile with one that omits the prompt or supplies an empty value clears the previous agent prompt. Packs preserve the original text, including leading and trailing whitespace. Paseo 0.21.1 trims outer whitespace on apply. Older hosts may store fields they cannot use at launch.
+
+Provider changes during apply keep the prompt and drop incompatible options. The library retains legacy `featureValues` and unknown fields. On apply, `options` takes precedence over matching legacy keys. Codex `fast_mode` converts to `service_tier`.
+
+Packs can include `appendSystemPrompt`, the host's shared system prompt. **Use pack** includes it by default; **Add selected** preserves the host's prompt unless you enable the shared-prompt switch. Review shows the current and incoming prompt. An omitted shared prompt preserves the host value; an explicitly empty prompt clears it when selected. The shared prompt affects agents on this host when sessions start or restart. Recovery snapshots preserve both profiles and the shared prompt.
 
 The default library is `$PASEO_HOME/plugin-data/paseo-profiles/sets`. Changing folders opens another library without moving files or applying profiles. Library files and host-local history/recovery data survive plugin removal. A custom folder preference must be selected again after reinstalling.
 
@@ -67,7 +73,7 @@ npm run test:e2e
 npm pack --dry-run
 ```
 
-The E2E harness uses an isolated temporary daemon home and port. It defaults to `paseo` 0.11.2 on PATH; set `PASEO_PROFILES_CLI_VERSION` to explicitly test a different installed version (for example, `PASEO_PROFILES_CLI_VERSION=0.13.0 npm run test:e2e`). Source changes load with `paseo plugin reload paseo-profiles` on the target development daemon. Use `--home <path>` when selecting an isolated daemon.
+The E2E harness uses an isolated temporary daemon home and port. It defaults to `paseo` 0.21.1 on PATH; set `PASEO_PROFILES_CLI_VERSION` to explicitly test a different installed version. Source changes load with `paseo plugin reload paseo-profiles` on the target development daemon. Use `--home <path>` when selecting an isolated daemon.
 
 Use a local filesystem for the library. Interrupted writes reconcile on the next library operation. A killed process can leave a lock directory; the error identifies its `owner.json`. Verify that the recorded owner has stopped before removing that lock. Batch imports publish packs in sequence and report any partial completion.
 

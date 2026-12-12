@@ -31,6 +31,7 @@ export function resolveProfileSettings(
         delete profile.modeId;
         delete profile.thinkingOptionId;
         delete profile.featureValues;
+        delete profile.options;
         delete profile.providerOptions;
         delete profile.model;
         warnings.push(
@@ -83,5 +84,14 @@ export function resolveProfileSettings(
       return profile;
     }),
     warnings,
+  };
+}
+
+// The daemon retains omitted fields on same-ID writes. Explicitly clear removed values.
+export function profilePatch(target: Profile, previous?: Profile): Profile {
+  return {
+    ...target,
+    ...(previous?.systemPrompt && !target.systemPrompt ? { systemPrompt: "" } : {}),
+    ...(previous?.options && !target.options ? { options: {} } : {}),
   };
 }

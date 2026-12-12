@@ -137,3 +137,36 @@ describe("profile-pack format versions", () => {
     }
   });
 });
+
+describe("agent system prompts and provider options", () => {
+  it("preserves prompt whitespace, empty and absent fields across YAML and config JSON", () => {
+    const profiles = [
+      profile({
+        id: "a",
+        name: "A",
+        systemPrompt: "  First\n\n  Second  \n",
+        options: { nested: { items: [false, 1, null] } },
+        featureValues: { legacy: true },
+        futureField: "kept",
+      }),
+      profile({ id: "b", name: "B", systemPrompt: "" }),
+      profile({ id: "c", name: "C" }),
+    ];
+    const set = profileSet({ profiles, appendSystemPrompt: "Shared" });
+    expect(parseSet(serializeSet(set)).set).toStrictEqual(set);
+    for (const config of [{ agentProfiles: profiles }, { daemon: { agentProfiles: profiles } }]) {
+      expect(parseSet(JSON.stringify(config)).set.profiles).toStrictEqual(profiles);
+    }
+  });
+  it.each([
+    { systemPrompt: null },
+    { systemPrompt: 12 },
+    { systemPrompt: ["bad"] },
+    { options: [] },
+    { options: "bad" },
+  ])("rejects invalid fields %j", (fields) => {
+    const item = { id: "bad", name: "Bad", ...fields };
+    expect(() => parseSet(JSON.stringify({ agentProfiles: [item] }))).toThrow();
+    expect(() => parseSet(`agentProfiles:\n  - ${JSON.stringify(item)}`)).toThrow();
+  });
+});
